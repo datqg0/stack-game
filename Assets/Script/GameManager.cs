@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using TMPro;
+using UnityEngine.SceneManagement;
 public enum GameState
 {
     Menu,
@@ -20,8 +21,25 @@ public class GameManager : MonoBehaviour
     public GameObject FollowCamera;
     public TextMeshProUGUI textScore;
     public GameObject ParticlePrefab;
+    //button
+    public GameObject PauseButton;
+    public GameObject PlayButton;
+    public GameObject TryAgainButton;
+    public TMP_Text  Score;
+    public TMP_Text HighScore;
+    public GameObject ArchivementButton;
+    public GameObject InformationButton;
+    public GameObject SettingButton;
+    public GameObject RankingButton;
+    public GameObject ImageScore;
+    public GameObject ImageHiScore;
+    public GameObject ExitButton;
+    public GameObject ResumeButton;
+    int HighScoreSave ;
+
+
     int movingX = 1;
-    int n = 15000;
+    int n = 5000;
     float h=0.5f;
     private void Awake()
     {
@@ -30,26 +48,36 @@ public class GameManager : MonoBehaviour
 
     void Start()
     {
-        currentGameState = GameState.Playing;
-        initGame();
+        HighScoreSave = PlayerPrefs.GetInt("HighScore");
+        currentGameState = GameState.Menu;
+        movingBlockPrefabs = new List<GameObject>();
     }
     void initGame()
     {
+        currentGameState = GameState.Playing;
+        textScore.gameObject.SetActive(true);
         score = 0;
-        movingBlockPrefabs = new List<GameObject>();
         currentBlock = 0;
         lastBlock = -1;
-        for (int i = 0; i < n; i++) {
-            GameObject temp = Instantiate(movingBlockPrefab,new Vector3(0,0,0),Quaternion.identity);
-            movingBlockPrefabs.Add(temp);
+        if(movingBlockPrefabs.Count<n) {
+            for (int i = 0; i < 2*n; i++) {
+                GameObject temp = Instantiate(movingBlockPrefab,new Vector3(0,0,0),Quaternion.identity);
+                movingBlockPrefabs.Add(temp);
+                movingBlockPrefabs[i].SetActive(false);
+            }   
+        }
+        for (int i = 0; i < movingBlockPrefabs.Count; i++) {
+            movingBlockPrefabs[i].transform.position = new Vector3 (0,0,0);
+            movingBlockPrefabs[i].transform.localScale = new Vector3 (5,1,5);
             movingBlockPrefabs[i].SetActive(false);
         }   
+        h=0.5f;
         movingBlockPrefabs[0].transform.position= new Vector3 (0, h, 0);
         FollowCamera.transform.position= new Vector3 (FollowCamera.transform.position.x, h+5, FollowCamera.transform.position.z);
         movingBlockPrefabs[0].SetActive(true);
         currentBlock = 1;
         lastBlock = 0;
-        h+=1;
+        h=1.5f;
         movingBlockPrefabs[lastBlock].GetComponent<MovingBlock>().speed = 0;
         textScore.text = score.ToString();
     }
@@ -59,7 +87,6 @@ public class GameManager : MonoBehaviour
         switch (currentGameState)
         {
             case GameState.Menu:
-                Debug.Log("Menu");
                 break;
 
             case GameState.Playing:
@@ -67,42 +94,105 @@ public class GameManager : MonoBehaviour
                 break;
 
             case GameState.Paused:
-                Debug.Log("Paused");
                 break;
 
             case GameState.GameOver:
-                GameOver();
                 break;
         }
     }
-    void Pause()
+    public void Pause()
     {
-        
+        textScore.gameObject.SetActive(false);
+        ExitButton.SetActive(true);
+        ResumeButton.SetActive(true);
+        PauseButton.SetActive(false);
+        currentGameState=GameState.Paused;
+        Time.timeScale = 0f;
     }
-    void Exit()
+    public void Resume()
     {
-        
-    }
-    void ToPlay ()
-    {
+        textScore.gameObject.SetActive(true);
+        ResumeButton.SetActive(false);
+        PauseButton.SetActive(true);
+        ExitButton.SetActive(false);
         currentGameState=GameState.Playing;
+        Time.timeScale = 1f;
     }
-    void GameOver()
+    
+    public void Exit()
     {
+        Time.timeScale = 1f;
+        textScore.gameObject.SetActive(false);
+        ResumeButton.SetActive(false);
+        ImageHiScore.SetActive(false);
+        ImageScore.SetActive(false);
+        ExitButton.SetActive(false);
+        TryAgainButton.SetActive(false);
+        ArchivementButton.SetActive(true);
+        InformationButton.SetActive(true);
+        SettingButton.SetActive(true);
+        RankingButton.SetActive(true);
+        PlayButton.SetActive(true);
+        PauseButton.SetActive(false);
+        currentGameState =  GameState.Menu;
+    }
+    public void ToPlay ()
+    {
+        ImageHiScore.SetActive(false);
+        ImageScore.SetActive(false);
+        ExitButton.SetActive(false);
+        TryAgainButton.SetActive(false);
+        ArchivementButton.SetActive(false);
+        InformationButton.SetActive(false);
+        SettingButton.SetActive(false);
+        RankingButton.SetActive(false);
+        PlayButton.SetActive(false);
+        PauseButton.SetActive(true);
+        initGame();
+    }
+    public void GameOver()
+    {
+        textScore.gameObject.SetActive(false);
+        PlayButton.SetActive(false);
+        PauseButton.SetActive(false);
+        TryAgainButton.SetActive(true);
+        ExitButton.SetActive(true);
+        ImageScore.SetActive(true);
+        ImageHiScore.SetActive(true);
+        Score.text = "Score\n" + score.ToString();
+        if(score>HighScoreSave)
+        {
+            //Savescoretocloud
+            HighScoreSave = score;
+        }
+        HighScore.text ="Highscore\n" +  HighScoreSave.ToString();
         currentGameState=GameState.GameOver;
         movingBlockPrefabs[currentBlock].SetActive(false);
     }
-    void LeaderBoard()
+    public void LeaderBoard_Button_Click()
+    {
+        SceneManager.LoadScene("rank");
+    }
+    public void Achivement_Button_Click()
+    {
+        SceneManager.LoadScene("Achivement");
+    }
+    public void Setting_Button_Click()
+    {
+        SceneManager.LoadScene("Setting");
+    }
+    public void Information_Button_Click()
+    {
+        SceneManager.LoadScene("info");
+    }
+    public void ChangeSkin()
     {
         
     }
-    void ChangeSkin()
-    {
-        
-    }
+
     void Play()
     {
-       if(Input.GetMouseButtonDown(0)||Input.GetKeyDown(KeyCode.Space)){
+       if(Input.GetKeyDown(KeyCode.Space)){
             float deltaX = movingBlockPrefabs[currentBlock].transform.position.x - movingBlockPrefabs[lastBlock].transform.position.x;
             float deltaZ = movingBlockPrefabs[currentBlock].transform.position.z - movingBlockPrefabs[lastBlock].transform.position.z;
             float overlapX = movingBlockPrefabs[lastBlock].transform.localScale.x-Mathf.Abs(deltaX);
@@ -110,7 +200,9 @@ public class GameManager : MonoBehaviour
             if(overlapX<0||overlapZ<0)
             {
                 Debug.Log("GameOver");
+                currentGameState = GameState.GameOver;
                 GameOver();
+                return;
             }
             Vector3 scale = movingBlockPrefabs[currentBlock].transform.localScale;
             scale.x = overlapX;
@@ -136,6 +228,8 @@ public class GameManager : MonoBehaviour
                     movingBlockPrefabs[currentBlock].transform.position.z
                 );
                 cutPiece.AddComponent<Rigidbody>();
+                Collider rb = cutPiece.GetComponent<Collider>();
+                rb.isTrigger = false;
                 Destroy(cutPiece, 3f);
             }
             if(deltaZ!=0)
@@ -155,6 +249,8 @@ public class GameManager : MonoBehaviour
                     cutZ
                 );
                 cutPiece.AddComponent<Rigidbody>();
+                Collider rb = cutPiece.GetComponent<Collider>();
+                rb.isTrigger = false;
                 Destroy(cutPiece, 3f);
             }
             //creat new block
