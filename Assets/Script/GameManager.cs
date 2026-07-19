@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine.SceneManagement;
+using System.Collections;
 public enum GameState
 {
     Menu,
@@ -29,15 +30,16 @@ public class GameManager : MonoBehaviour
     public TMP_Text HighScore;
     public GameObject ArchivementButton;
     public GameObject InformationButton;
-    public GameObject SettingButton;
-    public GameObject RankingButton;
     public GameObject ImageScore;
     public GameObject ImageHiScore;
     public GameObject ExitButton;
     public GameObject ResumeButton;
     int HighScoreSave ;
-
-
+    public GameObject LogoImage;
+    public TMP_Text achievementText;
+    public AudioSource audioSource;
+    public AudioClip Place;
+    bool isPerfect;
     int movingX = 1;
     int n = 5000;
     float h=0.5f;
@@ -45,7 +47,55 @@ public class GameManager : MonoBehaviour
     {
         Instance = this;
     }
+    
 
+    IEnumerator ShowAchievement(string achievementName)
+    {
+        achievementText.gameObject.SetActive(true);
+        achievementText.text = "You got an achievement" + achievementName;
+
+        yield return new WaitForSeconds(2f); // hiện 2 giây
+
+        achievementText.gameObject.SetActive(false);
+    }
+    void UnlockAchievement(string key, string displayName)
+    {
+        if (PlayerPrefs.GetInt(key, 0) == 0)
+        {
+            PlayerPrefs.SetInt(key, 1);
+            PlayerPrefs.Save();
+            StartCoroutine(ShowAchievement(displayName));
+        }
+    }
+    void CheckAchievement(bool isPerfect = false)
+    {
+        if (score >= 1)
+            UnlockAchievement("FirstStack", "First Stack");
+
+        if (score >= 10)
+            UnlockAchievement("10Stacks", "10 Stacks");
+
+        if (score >= 50)
+            UnlockAchievement("50Stacks", "50 Stacks");
+
+        if (score >= 100)
+            UnlockAchievement("100Stacks", "100 Stacks");
+
+        if (score >= 250)
+            UnlockAchievement("250Stacks", "250 Stacks");
+
+        if (score >= 500)
+            UnlockAchievement("500Stacks", "500 Stacks");
+
+        if (score >= 1000)
+            UnlockAchievement("KingStack", "King Stack");
+
+        if (score >= 1500)
+            UnlockAchievement("UnbelievableStack", "Unbelievable Stack");
+
+        if (isPerfect)
+            UnlockAchievement("PerfectStack", "Perfect Stack");
+    }
     void Start()
     {
         HighScoreSave = PlayerPrefs.GetInt("HighScore");
@@ -122,6 +172,7 @@ public class GameManager : MonoBehaviour
     public void Exit()
     {
         Time.timeScale = 1f;
+        LogoImage.SetActive(true);
         textScore.gameObject.SetActive(false);
         ResumeButton.SetActive(false);
         ImageHiScore.SetActive(false);
@@ -130,28 +181,26 @@ public class GameManager : MonoBehaviour
         TryAgainButton.SetActive(false);
         ArchivementButton.SetActive(true);
         InformationButton.SetActive(true);
-        SettingButton.SetActive(true);
-        RankingButton.SetActive(true);
         PlayButton.SetActive(true);
         PauseButton.SetActive(false);
         currentGameState =  GameState.Menu;
     }
     public void ToPlay ()
     {
+        LogoImage.SetActive(false);
         ImageHiScore.SetActive(false);
         ImageScore.SetActive(false);
         ExitButton.SetActive(false);
         TryAgainButton.SetActive(false);
         ArchivementButton.SetActive(false);
         InformationButton.SetActive(false);
-        SettingButton.SetActive(false);
-        RankingButton.SetActive(false);
         PlayButton.SetActive(false);
         PauseButton.SetActive(true);
         initGame();
     }
     public void GameOver()
     {
+        LogoImage.SetActive(true);
         textScore.gameObject.SetActive(false);
         PlayButton.SetActive(false);
         PauseButton.SetActive(false);
@@ -197,12 +246,18 @@ public class GameManager : MonoBehaviour
             float deltaZ = movingBlockPrefabs[currentBlock].transform.position.z - movingBlockPrefabs[lastBlock].transform.position.z;
             float overlapX = movingBlockPrefabs[lastBlock].transform.localScale.x-Mathf.Abs(deltaX);
             float overlapZ = movingBlockPrefabs[lastBlock].transform.localScale.z-Mathf.Abs(deltaZ);
+             audioSource.PlayOneShot(Place);
             if(overlapX<0||overlapZ<0)
             {
                 Debug.Log("GameOver");
                 currentGameState = GameState.GameOver;
                 GameOver();
                 return;
+            }
+            if (overlapX==0&&overlapZ==0)
+            {
+                isPerfect=true;
+                CheckAchievement(isPerfect);
             }
             Vector3 scale = movingBlockPrefabs[currentBlock].transform.localScale;
             scale.x = overlapX;
@@ -264,7 +319,7 @@ public class GameManager : MonoBehaviour
             }
             movingBlockPrefabs[currentBlock].GetComponent<MovingBlock>().movingX = movingX;
             movingBlockPrefabs[currentBlock].SetActive(true);
-            movingBlockPrefabs[currentBlock].GetComponent<MovingBlock>().speed = Mathf.Min(Random.Range(8,10)+score/10,25f);
+            movingBlockPrefabs[currentBlock].GetComponent<MovingBlock>().speed = Mathf.Min(Random.Range(12,15)+score/10,25f);
             movingBlockPrefabs[currentBlock].transform.localScale =  movingBlockPrefabs[lastBlock].transform.localScale;
             movingBlockPrefabs[currentBlock].transform.position =  new Vector3(movingBlockPrefabs[lastBlock].transform.position.x,movingBlockPrefabs[currentBlock].transform.position.y,movingBlockPrefabs[lastBlock].transform.position.z);
 
@@ -273,6 +328,7 @@ public class GameManager : MonoBehaviour
             movingX = 1-movingX;
             score++;
             textScore.text = score.ToString();
+            CheckAchievement();
        }
        FollowCamera.transform.position = Vector3.Lerp(FollowCamera.transform.position, new Vector3(FollowCamera.transform.position.x, h + 5, FollowCamera.transform.position.z), Time.deltaTime * 5f);
     }
